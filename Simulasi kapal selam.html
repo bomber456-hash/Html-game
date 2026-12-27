@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Simulasi Sistem Torpedo KRI</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+        }
+        .mobile-container {
+            width: 100%;
+            max-width: 420px;
+            background-color: #161b22;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+            box-sizing: border-box;
+        }
+        h3 {
+            text-align: center;
+            margin-top: 0;
+            color: #58a6ff;
+            font-size: 18px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .ocean-view {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(#1f4068, #111122);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #30363d;
+            margin-bottom: 15px;
+        }
+        .ocean-view::before {
+            content: '.. . .. . .';
+            position: absolute;
+            color: rgba(255, 255, 255, 0.1);
+            font-size: 24px;
+            width: 100%;
+            top: 20px;
+            left: 10px;
+        }
+        .submarine {
+            position: absolute;
+            left: -40px;
+            top: 50px;
+            width: 260px;
+            height: 80px;
+            background-color: #30363d;
+            border-radius: 0 40px 30px 0;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.5);
+        }
+        .submarine::after {
+            content: '';
+            position: absolute;
+            top: -25px;
+            left: 100px;
+            width: 45px;
+            height: 26px;
+            background-color: #30363d;
+            border-radius: 8px 4px 0 0;
+        }
+        .torpedo-tube {
+            position: absolute;
+            right: 0;
+            top: 35px;
+            width: 120px;
+            height: 24px;
+            background-color: #090d16;
+            border: 2px solid #8b949e;
+            border-right: none;
+            display: flex;
+            align-items: center;
+            box-sizing: border-box;
+        }
+        .door-inner, .door-outer {
+            position: absolute;
+            width: 6px;
+            height: 100%;
+            background-color: #ff7b72;
+            transition: transform 0.4s ease;
+            transform-origin: top;
+            z-index: 4;
+        }
+        .door-inner { left: 0; }
+        .door-outer { right: 0; }
+        .tube-water {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 0%;
+            background-color: rgba(88, 166, 255, 0.5);
+            transition: width 1.2s ease-in-out;
+            z-index: 2;
+        }
+        .torpedo {
+            position: absolute;
+            left: -50px; 
+            width: 45px;
+            height: 12px;
+            background: linear-gradient(90deg, #8b949e 15%, #ff3333 15%, #b62323 100%);
+            border-radius: 2px 6px 6px 2px;
+            z-index: 3;
+            transition: left 0.8s ease-in-out;
+        }
+        .status-box {
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #7ee787;
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        .control-panel {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+        button {
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            background-color: #21262d;
+            color: #c9d1d9;
+            cursor: pointer;
+            transition: background 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:active:not(:disabled) { background-color: #30363d; }
+        button:disabled {
+            background-color: #111418;
+            color: #484f58;
+            border-color: #21262d;
+            cursor: not-allowed;
+        }
+        .btn-fire-danger {
+            background-color: #851414;
+            color: #fff;
+            border-color: #f85149;
+        }
+        .btn-fire-danger:active:not(:disabled) { background-color: #f85149; }
+        .open-valve { transform: scaleY(0); }
+        .fill-water { width: 100%; }
+        .load-to-tube { left: 15px; }
+        .shoot-to-ocean { left: 450px; transition: left 1.8s cubic-bezier(0.25, 1, 0.5, 1); }
+    </style>
+</head>
+<body>
+
+<div class="mobile-container">
+    <h3>Sistem Tabung Torpedo KRI</h3>
+    <div class="ocean-view">
+        <div class="submarine">
+            <div class="torpedo-tube" id="tubeSection">
+                <div class="door-inner" id="innerDoor"></div>
+                <div class="tube-water" id="waterLevel"></div>
+                <div class="torpedo" id="torpedoWeapon"></div>
+                <div class="door-outer" id="outerDoor"></div>
+            </div>
+        </div>
+    </div>
+    <div class="status-box" id="logPanel">Ready. Menunggu perintah...</div>
+    <div class="control-panel">
+        <button id="b1" onclick="action1()">1. Buka Pintu Dalam</button>
+        <button id="b2" onclick="action2()" disabled>2. Masukkan Torpedo</button>
+        <button id="b3" onclick="action3()" disabled>3. Tutup Pintu Dalam</button>
+        <button id="b4" onclick="action4()" disabled>4. Banjiri Tabung</button>
+        <button id="b5" onclick="action5()" disabled>5. Buka Pintu Luar</button>
+        <button id="b6" class="btn-fire-danger" onclick="action6()" disabled>6. LUNCURKAN!</button>
+        <button id="b7" onclick="action7()" disabled>7. Tutup & Kuras</button>
+    </div>
+</div>
+
+<script>
+    const innerDoor = document.getElementById('innerDoor');
+    const outerDoor = document.getElementById('outerDoor');
+    const waterLevel = document.getElementById('waterLevel');
+    const torpedo = document.getElementById('torpedoWeapon');
+    const logPanel = document.getElementById('logPanel');
+
+    const b1 = document.getElementById('b1');
+    const b2 = document.getElementById('b2');
+    const b3 = document.getElementById('b3');
+    const b4 = document.getElementById('b4');
+    const b5 = document.getElementById('b5');
+    const b6 = document.getElementById('b6');
+    const b7 = document.getElementById('b7');
+
+    function writeLog(text) {
+        logPanel.innerHTML = `> ${text}`;
+    }
+
+    /* =========================================
+       SISTEM GENERATOR SUARA (WEB AUDIO API)
+       ========================================= */
+    let audioCtx;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    // Suara Desis Udara (Katup/Valve)
+    function playValveSound(type) {
+        initAudio();
+        const bufferSize = audioCtx.sampleRate * 2; 
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1; 
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 800; 
+
+        const gainNode = audioCtx.createGain();
+        noise.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        if (type === 'open') {
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.8, now + 0.1);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
+        } else if (type === 'close') {
+            gainNode.gain.setValueAtTime(0.8, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3); 
+        } else if (type === 'flood') {
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.5, now + 0.5);
+            gainNode.gain.linearRampToValueAtTime(0.5, now + 1.2);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+        }
+
+        noise.start(now);
+    }
+
+    // Suara Torpedo Mengunci ("Jegleg")
+    function playJeglegSound() {
+        initAudio();
+        const now = audioCtx.currentTime;
+
+        // Ketukan pertama ("Jeg")
+        const osc1 = audioCtx.createOscillator();
+        const gain1 = audioCtx.createGain();
+        osc1.type = 'square';
+        osc1.frequency.setValueAtTime(350, now);
+        osc1.frequency.exponentialRampToValueAtTime(100, now + 0.05);
+        gain1.gain.setValueAtTime(1, now);
+        gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        osc1.connect(gain1);
+        gain1.connect(audioCtx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.1);
+
+        // Ketukan kedua yang lebih berat ("Leg")
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(250, now + 0.12);
+        osc2.frequency.exponentialRampToValueAtTime(50, now + 0.2);
+        gain2.gain.setValueAtTime(1, now + 0.12);
+        gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(now + 0.12);
+        osc2.stop(now + 0.3);
+    }
+
+    // Suara Peluncuran Torpedo (Dorongan Air Deras)
+    function playWaterRushSound() {
+        initAudio();
+        const now = audioCtx.currentTime;
+
+        // 1. Suara Getaran Air (Low Frequency Rumble)
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(100, now);
+        osc.frequency.linearRampToValueAtTime(40, now + 1.5);
+        
+        oscGain.gain.setValueAtTime(0, now);
+        oscGain.gain.linearRampToValueAtTime(1, now + 0.2);
+        oscGain.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+        
+        osc.connect(oscGain);
+        oscGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 1.6);
+
+        // 2. Suara Deru Air (Filtered Noise / Splash)
+        const bufferSize = audioCtx.sampleRate * 2; 
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        // Filter Lowpass untuk memberikan efek suara di dalam air (Muffled)
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(300, now); 
+        filter.frequency.linearRampToValueAtTime(1500, now + 0.4); // Suara dorongan air pecah
+        filter.frequency.linearRampToValueAtTime(200, now + 1.5);  // Mereda
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0, now);
+        noiseGain.gain.linearRampToValueAtTime(1.5, now + 0.2);
+        noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+
+        noise.start(now);
+    }
+
+    /* =========================================
+       LOGIKA TOMBOL DAN ANIMASI
+       ========================================= */
+
+    function action1() {
+        playValveSound('open');
+        innerDoor.classList.add('open-valve');
+        writeLog("Pintu dalam dibuka.");
+        b1.disabled = true;
+        b2.disabled = false;
+    }
+
+    function action2() {
+        // Efek geser
+        torpedo.style.transition = 'left 0.8s ease-in-out';
+        torpedo.classList.add('load-to-tube');
+        writeLog("Memuat torpedo ke dalam tabung...");
+        b2.disabled = true;
+        
+        // Panggil suara "Jegleg" tepat saat animasi geser selesai (800ms)
+        setTimeout(() => {
+            playJeglegSound();
+            writeLog("Torpedo mengunci.");
+            b3.disabled = false;
+        }, 800);
+    }
+
+    function action3() {
+        playValveSound('close');
+        innerDoor.classList.remove('open-valve');
+        writeLog("Pintu dalam dikunci.");
+        b3.disabled = true;
+        setTimeout(() => { b4.disabled = false; }, 400);
+    }
+
+    function action4() {
+        playValveSound('flood');
+        waterLevel.classList.add('fill-water');
+        writeLog("Mengisi tabung dengan air laut...");
+        b4.disabled = true;
+        setTimeout(() => {
+            writeLog("Tekanan tabung seimbang.");
+            b5.disabled = false;
+        }, 1500);
+    }
+
+    function action5() {
+        playValveSound('open');
+        outerDoor.classList.add('open-valve');
+        writeLog("Pintu luar dibuka.");
+        b5.disabled = true;
+        b6.disabled = false;
+    }
+
+    function action6() {
+        // Ubah pemanggilan suara peluncuran menjadi dorongan air
+        playWaterRushSound(); 
+        
+        torpedo.style.transition = 'left 1.5s cubic-bezier(0.4, 0, 1, 1)';
+        torpedo.classList.remove('load-to-tube');
+        torpedo.classList.add('shoot-to-ocean');
+        
+        writeLog("TORPEDO MELUNCUR");
+        b6.disabled = true;
+        setTimeout(() => { b7.disabled = false; }, 1600);
+    }
+
+    function action7() {
+        playValveSound('close');
+        outerDoor.classList.remove('open-valve');
+        writeLog("Menutup pintu luar...");
+        b7.disabled = true;
+        
+        setTimeout(() => {
+            playValveSound('flood');
+            waterLevel.classList.remove('fill-water');
+            writeLog("Menguras air...");
+            
+            setTimeout(() => {
+                torpedo.style.transition = 'none';
+                torpedo.classList.remove('shoot-to-ocean');
+                writeLog("Sistem siap untuk siklus berikutnya.");
+                b1.disabled = false;
+            }, 1500);
+        }, 600);
+    }
+</script>
+
+</body>
+</html>
